@@ -46,3 +46,14 @@ def delete(
     db: Session = Depends(get_db)
 ):
     return controller.delete(db=db, item_id=item_id)
+
+#Added matching endpoint so Swagger calls function
+@router.get("/validate/{promotion_code}", response_model=schema.Promotion)
+def validate_promotion(
+    promotion_code: str,
+    db: Session = Depends(get_db)
+):
+    return controller.validate_promotion(
+        db=db,
+        promotion_code=promotion_code
+    )
