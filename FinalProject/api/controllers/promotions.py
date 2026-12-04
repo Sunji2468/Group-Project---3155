@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response
 from sqlalchemy.exc import SQLAlchemyError
 from ..models import promotions as model
+from datetime import date
 
 def create(db: Session, request):
     new_item = model.Promotion(
@@ -88,3 +89,24 @@ def delete(db: Session, item_id):
             detail=str(e)
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+#Find promotion code by its code and make sure it exists and that it is not expired, returning promotion if vaild
+def validate_promotion(db: Session, promotion_code: str):
+    promotion = db.query(model.Promotion).filter(
+        model.Promotion.promotion_code == promotion_code
+    ).first()
+
+    if not promotion:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Promotion code not found"
+        )
+    
+    if promotion.expiration_date and promotion.expiration_date < date.today():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Promotiom code has expired"
+        )
+    return promotion
+    
