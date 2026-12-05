@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Optional, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from .order_details import OrderDetail
 
 
@@ -37,9 +37,3 @@ class Order(OrderBase):
     order_id: int
     order_date: Optional[date] = None
     order_details: list[OrderDetail] = None
-
-#User Story 4: Payment Processing
-class PaymentRequest(BaseModel):
-    card_number: str= Field(pattern= r"^[0-9]{4}$")
-    payment_type: Literal["Credit", "Debit"]
-    simulate_success: bool= True

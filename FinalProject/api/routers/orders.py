@@ -1,5 +1,3 @@
-from urllib import request
-
 from fastapi import APIRouter, Depends, FastAPI, status, Response
 from sqlalchemy.orm import Session
 from ..controllers import orders as controller
@@ -35,16 +33,3 @@ def update(item_id: int, request: schema.OrderUpdate, db: Session = Depends(get_
 @router.delete("/{item_id}")
 def delete(item_id: int, db: Session = Depends(get_db)):
     return controller.delete(db=db, item_id=item_id)
-
-#User Story 4: Payment Processing
-@router.post("/{item_id}/payment")
-def process_payment(
-        item_id: int,
-        request: schema.PaymentRequest,
-        db: Session=Depends(get_db)
-):
-    return controller.process_payment(
-        db=db,
-        request=request,
-        item_id=item_id
-    )
