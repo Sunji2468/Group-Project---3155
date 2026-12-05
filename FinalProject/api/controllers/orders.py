@@ -2,7 +2,8 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response, Depends
 from ..models import orders as model
 from sqlalchemy.exc import SQLAlchemyError
-
+from ..models.orders import Order
+from ..schemas.orders import PaymentRequest
 
 def create(db: Session, request):
     new_item = model.Order(
@@ -66,3 +67,32 @@ def delete(db: Session, item_id):
         error = str(e.__dict__['orig'])
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+#User Story 4: Payment Proceesing
+def process_payment(db, item_id, request):
+
+    order=db.query(model.Order).filter(model.Order.order_id==item_id).first()
+
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found!")
+    if order.transaction_status=="Successful":
+        raise HTTPException(status_code=409, detail="Order has already been paid")
+
+    order.card_number=request.card_number
+    order.payment_type= request.payment_type
+
+    if request.simulate_success:
+        order.transaction_status = "Successful"
+    else:
+        order.transaction_status = "Failed"
+
+    db.commit()
+    db.refresh(order)
+
+    return {
+        "item_id": order.item_id,
+        "order_prices": order.order_price,
+        "card_number": order.card_number,
+        "payment_type": order.payment_type,
+        "transaction_status": order.transaction_status
+    }

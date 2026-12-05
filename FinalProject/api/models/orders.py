@@ -16,7 +16,7 @@ class Order(Base):
     order_price = Column(DECIMAL(10, 2), nullable=False)
     promotion_id = Column(Integer, ForeignKey("promotions.promotion_id"), nullable=True)
     card_number = Column(String(4))  # last 4 digits only
-    transaction_status = Column(String(50))
+    transaction_status = Column(String(50), default="Pending")
     payment_type = Column(String(50))
 
     customer = relationship("Customer", back_populates="orders")
