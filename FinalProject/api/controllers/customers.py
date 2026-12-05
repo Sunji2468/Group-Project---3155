@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response
 from sqlalchemy.exc import SQLAlchemyError
 from ..models import customers as model
+from ..schemas import customers as schema
 
 def create(db: Session, request):
     new_item = model.Customer(
@@ -19,7 +20,7 @@ def create(db: Session, request):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            setail=str(e)
+            detail=str(e)
         )
     return new_item
 
