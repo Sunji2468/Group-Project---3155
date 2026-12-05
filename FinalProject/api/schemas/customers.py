@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class CustomerBase(BaseModel):
@@ -22,3 +22,5 @@ class CustomerUpdate(BaseModel):
 
 class Customer(CustomerBase):
     id: int
+
+    model_config = ConfigDict(from_attributes=True)
