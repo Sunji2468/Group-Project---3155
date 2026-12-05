@@ -7,6 +7,7 @@ from ..models import orders as model
 from ..models import order_details as detail_model
 from ..models import menu_items as menu_model
 from sqlalchemy.exc import SQLAlchemyError
+from ..models.customers import Customer
 
 STATUS_FLOW = {
     "ordered": "preparing",
@@ -33,6 +34,14 @@ def _generate_tracking_number(db: Session):
 
 def create(db: Session, request):
     try:
+
+        # None -> guest checkout 
+        if request.customer_id is not None:
+            if db.get(Customer, request.customer_id) is None:
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST, "Customer not found"
+                )
+            
         quantities = {}
         for item in request.items:
             quantities[item.menu_id] = quantities.get(item.menu_id, 0) + item.quantity
