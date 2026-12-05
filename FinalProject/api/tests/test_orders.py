@@ -90,3 +90,23 @@ def test_status_cannot_skip_or_go_backwards(client, menu):
     client.patch(f"/orders/{oid}/status", json={"order_status": "preparing"})
     back = client.patch(f"/orders/{oid}/status", json={"order_status": "ordered"})
     assert back.status_code == 400
+
+def test_guest_order_without_customer_id(client, menu):
+    burger, _ = menu
+    res = place(client, [{"menu_id": burger.menu_id, "quantity": 1}])
+
+    assert res.status_code == 201
+    data = res.json()
+    assert data["customer_id"] is None
+    assert data["order_status"] == "ordered"
+    assert isinstance(data["order_tracking_number"], int)
+
+def test_guest_order_can_be_read_back(client, menu):
+    burger, _ = menu
+    order_id = place(client, [{"menu_id": burger.menu_id, "quantity": 1}]).json()["order_id"]
+
+    res = client.get(f"/orders/{order_id}")
+
+    assert res.status_code == 200
+    assert res.json()["order_id"] == order_id
+    assert res.json()["customer_id"] is None
