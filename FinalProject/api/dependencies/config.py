@@ -1,3 +1,4 @@
+
 class conf:
     db_host = "localhost"
     db_name = "restaurant_management_db"
