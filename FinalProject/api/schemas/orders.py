@@ -3,7 +3,7 @@ from typing import Optional, Literal
 from pydantic import BaseModel, Field
 from .order_details import OrderDetail
 
-OrderStatus = Literal["ordered", "preparing", "finished"]
+OrderStatus = Literal["ordered", "preparing", "finished", "cancelled"]
 
 
 class OrderItemRequest(BaseModel):
@@ -24,7 +24,7 @@ class OrderStatusUpdate(BaseModel):
 class OrderBase(BaseModel):
     customer_id: Optional[int] = None
     order_tracking_number: int
-    order_status: Literal["ordered", "preparing", "finished"]
+    order_status: OrderStatus
     order_type: Literal["pickup", "delivery"]
     order_price: float
     promotion_id: Optional[int] = None
@@ -41,7 +41,7 @@ class OrderUpdate(BaseModel):
     customer_id: Optional[int] = None
     order_date: Optional[date] = None
     order_tracking_number: Optional[int] = None
-    order_status: Optional[Literal["ordered", "preparing", "finished"]] = None
+    order_status: Optional[OrderStatus] = None
     order_type: Optional[Literal["pickup", "delivery"]] = None
     order_price: Optional[float] = None
     promotion_id: Optional[int] = None
