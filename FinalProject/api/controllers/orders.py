@@ -10,9 +10,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from ..models.customers import Customer
 
 STATUS_FLOW = {
-    "ordered": "preparing",
-    "preparing": "finished",
+    "ordered": ["preparing", "cancelled"],
+    "preparing": ["finished", "cancelled"],
 }
+
+ACTIVE_STATUSES = ["ordered", "preparing"]
 
 TRACKING_NUMBER_ATTEMPTS = 10
 
@@ -93,12 +95,38 @@ def create(db: Session, request):
     return new_order
 
 
-def read_all(db: Session):
+def read_all(db: Session, order_status=None):
     try:
-        result = db.query(model.Order).all()
+        query = db.query(model.Order)
+        if order_status:
+            query = query.filter(model.Order.order_status == order_status)
+        result = query.all()
     except SQLAlchemyError as e:
         raise _db_error(e)
     return result
+
+
+def read_active(db: Session):
+    try:
+        result = (
+            db.query(model.Order)
+            .filter(model.Order.order_status.in_(ACTIVE_STATUSES))
+            .order_by(model.Order.order_id.asc())
+            .all()
+        )
+    except SQLAlchemyError as e:
+        raise _db_error(e)
+    return result
+
+
+def track(db: Session, tracking_number):
+    try:
+        order = db.query(model.Order).filter(model.Order.order_tracking_number == tracking_number).first()
+        if not order:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tracking number not found!")
+    except SQLAlchemyError as e:
+        raise _db_error(e)
+    return order
 
 
 def read_one(db: Session, item_id):
@@ -132,7 +160,7 @@ def update_status(db: Session, item_id, request):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Id not found!")
 
         new_status = request.order_status
-        if STATUS_FLOW.get(order.order_status) != new_status:
+        if new_status not in STATUS_FLOW.get(order.order_status, []):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Cannot change status from '{order.order_status}' to '{new_status}'",

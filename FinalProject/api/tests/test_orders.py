@@ -110,3 +110,42 @@ def test_guest_order_can_be_read_back(client, menu):
     assert res.status_code == 200
     assert res.json()["order_id"] == order_id
     assert res.json()["customer_id"] is None
+
+def test_track_order_by_tracking_number(client, menu):
+    order = place(client, [{"menu_id": menu[0].menu_id, "quantity": 1}]).json()
+    res = client.get(f"/orders/track/{order['order_tracking_number']}")
+    assert res.status_code == 200
+    assert res.json()["order_id"] == order["order_id"]
+    assert res.json()["order_status"] == "ordered"
+    assert client.get("/orders/track/1").status_code == 404
+
+
+def test_staff_can_filter_orders_by_status(client, menu):
+    first = place(client, [{"menu_id": menu[0].menu_id, "quantity": 1}]).json()
+    second = place(client, [{"menu_id": menu[1].menu_id, "quantity": 1}]).json()
+    client.patch(f"/orders/{second['order_id']}/status", json={"order_status": "preparing"})
+    ordered = client.get("/orders/?status=ordered").json()
+    assert [o["order_id"] for o in ordered] == [first["order_id"]]
+    assert client.get("/orders/?status=bogus").status_code == 422
+
+
+def test_active_orders_exclude_finished_and_cancelled_oldest_first(client, menu):
+    ids = [place(client, [{"menu_id": menu[0].menu_id, "quantity": 1}]).json()["order_id"] for _ in range(3)]
+    client.patch(f"/orders/{ids[0]}/status", json={"order_status": "preparing"})
+    client.patch(f"/orders/{ids[0]}/status", json={"order_status": "finished"})
+    client.patch(f"/orders/{ids[1]}/status", json={"order_status": "cancelled"})
+    active = client.get("/orders/active").json()
+    assert [o["order_id"] for o in active] == [ids[2]]
+
+
+def test_staff_can_cancel_but_not_after_finished(client, menu):
+    oid = place(client, [{"menu_id": menu[0].menu_id, "quantity": 1}]).json()["order_id"]
+    client.patch(f"/orders/{oid}/status", json={"order_status": "preparing"})
+    client.patch(f"/orders/{oid}/status", json={"order_status": "finished"})
+    res = client.patch(f"/orders/{oid}/status", json={"order_status": "cancelled"})
+    assert res.status_code == 400
+    other = place(client, [{"menu_id": menu[0].menu_id, "quantity": 1}]).json()["order_id"]
+    res = client.patch(f"/orders/{other}/status", json={"order_status": "cancelled"})
+    assert res.status_code == 200
+    assert res.json()["order_status"] == "cancelled"
+    assert client.patch(f"/orders/{other}/status", json={"order_status": "preparing"}).status_code == 400
